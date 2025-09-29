@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghoulwire - Personal News Monitoring</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/umd/lucide.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #00d4aa;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-link {
+            color: #e0e0e0;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: rgba(0, 212, 170, 0.2);
+            color: #00d4aa;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #00d4aa;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .alert-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .alert-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-2px);
+        }
+
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+
+        .alert-source {
+            font-size: 0.8rem;
+            color: #00d4aa;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-time {
+            font-size: 0.7rem;
+            color: #aaa;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #00d4aa;
+        }
+
+        .table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-active {
+            color: #00d4aa;
+        }
+
+        .status-paused {
+            color: #ffa500;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #00d4aa, #00a085);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 212, 170, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 16px rgba(255, 255, 255, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #e0e0e0;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 0.75rem;
+            color: #e0e0e0;
+            font-size: 1rem;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #00d4aa;
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.2);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #00d4aa;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .keyword-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .keyword-tag {
+            background: rgba(0, 212, 170, 0.2);
+            color: #00d4aa;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            border: 1px solid rgba(0, 212, 170, 0.3);
+        }
+
+        .monitor-form {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .simulation-log {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: #00d4aa;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        /* Server status indicator */
+        .server-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            width: fit-content;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #ff5252;
+        }
+
+        .status-indicator.connected {
+            background-color: #00d4aa;
+        }
+
+        .status-text {
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-links {
+                gap: 1rem;
+            }
+            
+            .nav-link span {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <nav class="nav-container">
+            <div class="logo">
+                <i data-lucide="ghost"></i>
+                Ghoulwire
+            </div>
+            <div class="nav-links">
+                <a href="#" class="nav-link active" onclick="showPage('dashboard')">
+                    <i data-lucide="home"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-link" onclick="showPage('news1')">
+                    <i data-lucide="newspaper"></i>
+                    <span>News1</span>
+                </a>
+                <a href="#" class="nav-link" onclick="showPage('settings')">
+                    <i data-lucide="settings"></i>
+                    <span>Settings</span>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container">
+        <!-- Dashboard Page -->
+        <div id="dashboard" class="page active">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <h2 class="card-title">
+                        <i data-lucide="bell"></i>
+                        Recent Alerts
+                    </h2>
+                    <div id="recent-alerts">
+                        <div class="alert-item">
+                            <div class="alert-title">Breaking: New AI Model Released</div>
+                            <div class="alert-source">TechCrunch Monitor</div>
+                            <div class="alert-time">2 minutes ago</div>
+                        </div>
+                        <div class="alert-item">
+                            <div class="alert-title">Market Update: Tech Stocks Surge</div>
+                            <div class="alert-source">Finance News Monitor</div>
+                            <div class="alert-time">15 minutes ago</div>
+                        </div>
+                        <div class="alert-item">
+                            <div class="alert-title">Climate Summit: New Agreements</div>
+                            <div class="alert-source">News1: Environmental Keywords</div>
+                            <div class="alert-time">1 hour ago</div>
+                        </div>
+                        <div class="alert-item">
+                            <div class="alert-title">Cybersecurity Alert: New Vulnerability</div>
+                            <div class="alert-source">News1: Security Monitor</div>
+                            <div class="alert-time">2 hours ago</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">
+                        <i data-lucide="monitor"></i>
+                        System Status
+                    </h2>
+                    <div class="server-status">
+                        <div class="status-indicator" id="status-indicator"></div>
+                        <div class="status-text" id="status-text">Server Disconnected</div>
+                    </div>
+                    <div style="margin-top: 1rem;">
+                        <button class="btn" id="connect-btn">
+                            <i data-lucide="play"></i>
+                            Connect to Server
+                        </button>
+                        <button class="btn btn-secondary" id="simulate-btn" style="margin-left: 0.5rem;">
+                            <i data-lucide="zap"></i>
+                            Simulate Updates
+                        </button>
+                    </div>
+                    <div id="simulation-output" class="simulation-log" style="display: none; margin-top: 1rem;"></div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card">
+                    <h2 class="card-title">
+                        <i data-lucide="globe"></i>
+                        Monitored Sites
+                    </h2>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Site</th>
+                                <th>Keywords</th>
+                                <th>Status</th>
+                                <th>Last Check</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>techcrunch.com</td>
+                                <td>AI, machine learning</td>
+                                <td class="status-active">Active</td>
+                                <td>2 min ago</td>
+                            </tr>
+                            <tr>
+                                <td>reuters.com</td>
+                                <td>breaking news</td>
+                                <td class="status-active">Active</td>
+                                <td>5 min ago</td>
+                            </tr>
+                            <tr>
+                                <td>bloomberg.com</td>
+                                <td>market, stocks</td>
+                                <td class="status-paused">Paused</td>
+                                <td>1 hour ago</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">
+                        <i data-lucide="twitter"></i>
+                        Monitored X Lists
+                    </h2>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>List Name</th>
+                                <th>Keywords</th>
+                                <th>Status</th>
+                                <th>Last Check</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Tech Leaders</td>
+                                <td>product launch, funding</td>
+                                <td class="status-active">Active</td>
+                                <td>1 min ago</td>
+                            </tr>
+                            <tr>
+                                <td>News Outlets</td>
+                                <td>breaking, urgent</td>
+                                <td class="status-active">Active</td>
+                                <td>3 min ago</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- News1 Page -->
+        <div id="news1" class="page">
+            <div class="card">
+                <h2 class="card-title">
+                    <i data-lucide="newspaper"></i>
+                    Advanced News Monitoring
+                </h2>
+                <p style="margin-bottom: 2rem; color: #aaa;">Monitor specific websites for multiple keywords simultaneously with advanced filtering and AI-powered analysis.</p>
+                
+                <div class="monitor-form">
+                    <h3 style="margin-bottom: 1rem; color: #00d4aa;">Add New Monitor</h3>
+                    <div class="form-group">
+                        <label class="form-label">Website URL</label>
+                        <input type="url" class="form-input" placeholder="https://example.com" id="monitor-url">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Keywords (comma-separated)</label>
+                        <input type="text" class="form-input" placeholder="keyword1, keyword2, keyword3" id="monitor-keywords">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Check Interval</label>
+                        <select class="form-input" id="monitor-interval">
+                            <option value="5">Every 5 minutes</option>
+                            <option value="15" selected>Every 15 minutes</option>
+                            <option value="30">Every 30 minutes</option>
+                            <option value="60">Every hour</option>
+                        </select>
+                    </div>
+                    <button class="btn" onclick="addMonitor()">
+                        <i data-lucide="plus"></i>
+                        Add Monitor
+                    </button>
+                </div>
+
+                <h3 style="margin-bottom: 1rem; color: #00d4aa;">Active Monitors</h3>
+                <div id="news1-monitors">
+                    <div class="card" style="margin-bottom: 1rem;">
+                        <div style="display: flex; justify-content: between; align-items: center; margin-bottom: 1rem;">
+                            <div>
+                                <h4 style="color: #fff;">CNN.com - Breaking News</h4>
+                                <p style="color: #aaa; font-size: 0.9rem;">https://cnn.com</p>
+                            </div>
+                            <div class="switch">
+                                <input type="checkbox" checked>
+                                <span class="slider"></span>
+                            </div>
+                        </div>
+                        <div class="keyword-list">
+                            <span class="keyword-tag">breaking</span>
+                            <span class="keyword-tag">urgent</span>
+                            <span class="keyword-tag">alert</span>
+                        </div>
+                        <p style="margin-top: 1rem; font-size: 0.8rem; color: #aaa;">Last check: 3 minutes ago | Next check: 2 minutes</p>
+                    </div>
+
+                    <div class="card" style="margin-bottom: 1rem;">
+                        <div style="display: flex; justify-content: between; align-items: center; margin-bottom: 1rem;">
+                            <div>
+                                <h4 style="color: #fff;">ArsTechnica - Security News</h4>
+                                <p style="color: #aaa; font-size: 0.9rem;">https://arstechnica.com</p>
+                            </div>
+                            <div class="switch">
+                                <input type="checkbox" checked>
+                                <span class="slider"></span>
+                            </div>
+                        </div>
+                        <div class="keyword-list">
+                            <span class="keyword-tag">vulnerability</span>
+                            <span class="keyword-tag">security</span>
+                            <span class="keyword-tag">hack</span>
+                            <span class="keyword-tag">breach</span>
+                        </div>
+                        <p style="margin-top: 1rem; font-size: 0.8rem; color: #aaa;">Last check: 1 minute ago | Next check: 14 minutes</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="settings" class="page">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <h2 class="card-title">
+                        <i data-lucide="mail"></i>
+                        Email Notifications
+                    </h2>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-input" placeholder="your@email.com" value="user@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                Enable Email Notifications
+                                <div class="switch">
+                                    <input type="checkbox" checked>
+                                    <span class="slider"></span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notification Frequency</label>
+                        <select class="form-input">
+                            <option value="immediate" selected>Immediate</option>
+                            <option value="digest-hourly">Hourly Digest</option>
+                            <option value="digest-daily">Daily Digest</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                Include Full Article Text
+                                <div class="switch">
+                                    <input type="checkbox">
+                                    <span class="slider"></span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    <button class="btn">
+                        <i data-lucide="save"></i>
+                        Save Email Settings
+                    </button>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">
+                        <i data-lucide="smartphone"></i>
+                        Push Notifications
+                    </h2>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                Enable Push Notifications
+                                <div class="switch">
+                                    <input type="checkbox" checked>
+                                    <span class="slider"></span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                High Priority Only
+                                <div class="switch">
+                                    <input type="checkbox">
+                                    <span class="slider"></span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Quiet Hours</label>
+                        <div style="display: flex; gap: 1rem; align-items: center;">
+                            <input type="time" class="form-input" value="22:00" style="flex: 1;">
+                            <span>to</span>
+                            <input type="time" class="form-input" value="08:00" style="flex: 1;">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                Weekend Notifications
+                                <div class="switch">
+                                    <input type="checkbox" checked>
+                                    <span class="slider"></span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    <button class="btn">
+                        <i data-lucide="save"></i>
+                        Save Push Settings
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">
+                    <i data-lucide="server"></i>
+                    Server Configuration
+                </h2>
+                <div class="form-group">
+                    <label class="form-label">Server Status</label>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 10px; height: 10px; background: #00d4aa; border-radius: 50%;"></div>
+                        <span style="color: #00d4aa;">Online and Monitoring</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">API Key</label>
+                    <input type="password" class="form-input" value="ghoul_wire_api_key_hidden" readonly>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Server URL</label>
+                    <input type="text" class="form-input" id="server-url" value="wss://example.com/ghoulwire/ws" placeholder="wss://your-server-url/path">
+                    <p style="font-size: 0.8rem; color: #aaa; margin-top: 0.5rem;">Enter your WebSocket server URL to enable cross-system functionality</p>
+                </div>
+                <div style="display: flex; gap: 1rem;">
+                    <button class="btn-secondary btn" id="test-connection-btn">
+                        <i data-lucide="wifi"></i>
+                        Test Connection
+                    </button>
+                    <button class="btn-secondary btn">
+                        <i data-lucide="download"></i>
+                        Export Logs
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Page navigation
+        function showPage(pageId) {
+            // Hide all pages
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(page => page.classList.remove('active'));
+            
+            // Show selected page
+            document.getElementById(pageId).classList.add('active');
+            
+            // Update nav links
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => link.classList.remove('active'));
+            event.target.closest('.nav-link').classList.add('active');
+        }
+
+        // Variables for server connection
+        let connected = false;
+        let socket = null;
+        let updateInterval;
+        const connectBtn = document.getElementById('connect-btn');
+        const simulateBtn = document.getElementById('simulate-btn');
+        const statusIndicator = document.getElementById('status-indicator');
+        const statusText = document.getElementById('status-text');
+        
+        // Connect to server
+        connectBtn.addEventListener('click', () => {
+            if (connected) {
+                disconnectFromServer();
+            } else {
+                connectToServer();
+            }
+        });
+        
+        // Simulate updates
+        simulateBtn.addEventListener('click', () => {
+            simulateMonitoring();
+        });
+        
+        // Test connection button
+        document.getElementById('test-connection-btn')?.addEventListener('click', () => {
+            testServerConnection();
+        });
+
+        // Connect to server function
+        function connectToServer() {
+            const serverUrl = document.getElementById('server-url')?.value || 'ws://localhost:3000';
+            
+            try {
+                // Try to establish WebSocket connection
+                socket = new WebSocket(serverUrl);
+                
+                socket.onopen = () => {
+                    setConnected(true);
+                    console.log('Connected to server');
+                    
+                    // Add connection success alert
+                    addRecentAlert('Server Connection Established', 'System', 'Just now');
+                    
+                    // Request RSS feeds from server
+                    socket.send(JSON.stringify({ type: 'get_feeds' }));
+                };
+                
+                socket.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        processServerMessage(data);
+                    } catch (e) {
+                        console.error('Error processing message:', e);
+                    }
+                };
+                
+                socket.onclose = () => {
+                    setConnected(false);
+                    console.log('Disconnected from server');
+                    
+                    // Add disconnection alert
+                    addRecentAlert('Server Connection Lost', 'System', 'Just now');
+                };
+                
+                socket.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    setConnected(false);
+                    
+                    // Fall back to simulation mode
+                    addRecentAlert('Connection Error - Falling back to simulation', 'System', 'Just now');
+                    startSimulationMode();
+                };
+            } catch (e) {
+                console.error('Failed to connect:', e);
+                
+                // Fall back to simulation mode
+                addRecentAlert('Connection Failed - Starting simulation mode', 'System', 'Just now');
+                startSimulationMode();
+            }
+        }
+        
+        // Disconnect from server function
+        function disconnectFromServer() {
+            if (socket) {
+                socket.close();
+            }
+            
+            if (updateInterval) {
+                clearInterval(updateInterval);
+                updateInterval = null;
+            }
+            
+            setConnected(false);
+        }
+        
+        // Set connection status
+        function setConnected(isConnected) {
+            connected = isConnected;
+            
+            if (isConnected) {
+                connectBtn.innerHTML = '<i data-lucide="stop-circle"></i> Disconnect';
+                statusIndicator.classList.add('connected');
+                statusText.textContent = 'Server Connected';
+                lucide.createIcons();
+            } else {
+                connectBtn.innerHTML = '<i data-lucide="play"></i> Connect to Server';
+                statusIndicator.classList.remove('connected');
+                statusText.textContent = 'Server Disconnected';
+                lucide.createIcons();
+            }
+        }
+        
+        // Process message from server
+        function processServerMessage(data) {
+            if (data.type === 'alert') {
+                addRecentAlert(data.title, data.source, 'Just now');
+            } else if (data.type === 'status') {
+                // Update status information
+                console.log('Status update:', data);
+            } else if (data.type === 'rss_items') {
+                // Clear existing alerts
+                const alertsContainer = document.getElementById('recent-alerts');
+                alertsContainer.innerHTML = '';
+                
+                // Add RSS items as alerts
+                if (data.items && Array.isArray(data.items)) {
+                    data.items.forEach(item => {
+                        addRecentAlert(item.title, item.source || 'RSS Feed', item.pubDate || 'Recent');
+                    });
+                }
+            }
+        }
+        
+        // Start simulation mode when server connection fails
+        function startSimulationMode() {
+            setConnected(true);
+            
+            // Try to fetch RSS directly as fallback
+            tryFetchRSS();
+            
+            // Simulate receiving updates
+            updateInterval = setInterval(() => {
+                simulateUpdate();
+            }, 15000); // Every 15 seconds
+        }
+        
+        // Try to fetch RSS directly (may fail due to CORS)
+        function tryFetchRSS() {
+            // Using a CORS proxy service
+            const proxyUrl = 'https://api.rss2json.com/v1/api.json?rss_url=';
+            const rssFeedUrl = 'https://feeds.bbci.co.uk/news/technology/rss.xml';
+            
+            fetch(proxyUrl + encodeURIComponent(rssFeedUrl))
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'ok' && data.items) {
+                        // Clear existing alerts
+                        const alertsContainer = document.getElementById('recent-alerts');
+                        alertsContainer.innerHTML = '';
+                        
+                        // Add RSS items as alerts
+                        data.items.slice(0, 10).forEach(item => {
+                            addRecentAlert(item.title, data.feed.title, new Date(item.pubDate).toLocaleString());
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching RSS:', error);
+                    // Fall back to simulated updates
+                    simulateUpdate();
+                });
+        }
+        
+        // Simulate receiving an update
+        function simulateUpdate() {
+            const sources = ['TechCrunch Monitor', 'Reuters Breaking', 'News1: Tech Keywords', 'Bloomberg Finance', 'News1: Security Monitor'];
+            const titles = [
+                'New startup funding round announced',
+                'Market volatility detected',
+                'Security vulnerability discovered',
+                'Breaking tech acquisition news',
+                'AI research breakthrough reported'
+            ];
+            
+            const randomTitle = titles[Math.floor(Math.random() * titles.length)];
+            const randomSource = sources[Math.floor(Math.random() * sources.length)];
+            
+            addRecentAlert(randomTitle, randomSource, 'Just now');
+        }
+
+        // Test server connection
+        function testServerConnection() {
+            const serverUrl = document.getElementById('server-url').value;
+            const output = document.getElementById('simulation-output');
+            output.style.display = 'block';
+            output.innerHTML = '';
+            
+            output.innerHTML += `[SYSTEM] Testing connection to ${serverUrl}...\n`;
+            
+            try {
+                const testSocket = new WebSocket(serverUrl);
+                
+                testSocket.onopen = () => {
+                    output.innerHTML += '[SYSTEM] Connection successful!\n';
+                    testSocket.close();
+                };
+                
+                testSocket.onerror = () => {
+                    output.innerHTML += '[SYSTEM] Connection failed. Check the URL and try again.\n';
+                    output.innerHTML += '[SYSTEM] Falling back to simulation mode is available.\n';
+                };
+            } catch (e) {
+                output.innerHTML += `[SYSTEM] Error: ${e.message}\n`;
+                output.innerHTML += '[SYSTEM] Falling back to simulation mode is available.\n';
+            }
+        }
+
+        // Simulate AI monitoring flow
+        function simulateMonitoring() {
+            const output = document.getElementById('simulation-output');
+            output.style.display = 'block';
+            output.innerHTML = '';
+            
+            const steps = [
+                '[GHOULWIRE] Starting RSS monitoring flow...',
+                '[RSS-FETCHER] Connecting to feed sources...',
+                '[RSS-FETCHER] Successfully connected to 3 RSS feeds',
+                '[RSS-PARSER] Processing feed items...',
+                '[RSS-PARSER] Found 27 items across all feeds',
+                '[AI-ANALYZER] Scanning items for keywords: "AI", "machine learning"',
+                '[AI-ANALYZER] Match found: "New breakthrough in machine learning models"',
+                '[AI-SUMMARIZER] Generating summary...',
+                '[AI-SUMMARIZER] Summary: Researchers have developed a new approach to machine learning that improves efficiency by 40%...',
+                '[NOTIFICATION-AGENT] Preparing alert...',
+                '[NOTIFICATION-AGENT] Alert ready for delivery',
+                '[GHOULWIRE] Monitor cycle complete. Next check in 15 minutes.'
+            ];
+            
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i < steps.length) {
+                    output.innerHTML += steps[i] + '\n';
+                    output.scrollTop = output.scrollHeight;
+                    i++;
+                } else {
+                    clearInterval(interval);
+                    // Add new alert to dashboard
+                    setTimeout(() => {
+                        addRecentAlert('New Machine Learning Breakthrough', 'RSS Monitor Flow', 'Just now');
+                    }, 1000);
+                }
+            }, 800);
+        }
+
+        // Add new monitor (News1 page)
+        function addMonitor() {
+            const url = document.getElementById('monitor-url').value;
+            const keywords = document.getElementById('monitor-keywords').value;
+            const interval = document.getElementById('monitor-interval').value;
+            
+            if (url && keywords) {
+                // If connected to server, send the new monitor config
+                if (connected && socket) {
+                    socket.send(JSON.stringify({
+                        type: 'add_feed',
+                        url: url,
+                        keywords: keywords.split(',').map(k => k.trim()),
+                        interval: parseInt(interval)
+                    }));
+                }
+                
+                alert(`Monitor added successfully!\nURL: ${url}\nKeywords: ${keywords}\nInterval: Every ${interval} minutes`);
+                
+                // Clear form
+                document.getElementById('monitor-url').value = '';
+                document.getElementById('monitor-keywords').value = '';
+                document.getElementById('monitor-interval').value = '15';
+                
+                // Add to recent alerts
+                addRecentAlert(`New Monitor Added: ${url}`, 'News1 System', 'Just now');
+            } else {
+                alert('Please fill in both URL and keywords');
+            }
+        }
+
+        // Add alert to recent alerts
+        function addRecentAlert(title, source, time) {
+            const alertsContainer = document.getElementById('recent-alerts');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert-item';
+            alertDiv.innerHTML = `
+                <div class="alert-title">${title}</div>
+                <div class="alert-source">${source}</div>
+                <div class="alert-time">${time}</div>
+            `;
+            alertsContainer.insertBefore(alertDiv, alertsContainer.firstChild);
+            
+            // Keep only latest 10 alerts
+            while (alertsContainer.children.length > 10) {
+                alertsContainer.removeChild(alertsContainer.lastChild);
+            }
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            lucide.createIcons();
+            
+            // Try to auto-connect to local server
+            setTimeout(() => {
+                addRecentAlert('System initialized successfully', 'Ghoulwire System', 'Just now');
+                connectToServer();
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
